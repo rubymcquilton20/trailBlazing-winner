@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trail Blazing Events Winner Reveal</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family: Arial, sans-serif;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:linear-gradient(135deg,#0b2e24,#114d3b);
+    overflow:hidden;
+}
+
+.card{
+    width:90%;
+    max-width:700px;
+    text-align:center;
+    background:rgba(255,255,255,0.05);
+    backdrop-filter:blur(10px);
+    border:2px solid #ff5e00;
+    border-radius:25px;
+    padding:30px;
+    box-shadow:0 0 30px rgba(255,94,0,.4);
+}
+
+.logo{
+    font-size:2rem;
+    margin-bottom:15px;
+}
+
+h1{
+    color:white;
+    margin-bottom:20px;
+    font-size:2.5rem;
+}
+
+.highlight{
+    color:#ff5e00;
+}
+
+.scratch-container{
+    position:relative;
+    width:100%;
+    max-width:600px;
+    margin:auto;
+}
+
+#winner{
+    width:100%;
+    height:220px;
+    border-radius:20px;
+    background:white;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:4rem;
+    font-weight:bold;
+    color:#0b2e24;
+    border:4px solid #ff5e00;
+}
+
+canvas{
+    position:absolute;
+    left:0;
+    top:0;
+    width:100%;
+    height:100%;
+    border-radius:20px;
+}
+
+.instructions{
+    color:white;
+    margin-top:20px;
+    font-size:1.1rem;
+}
+
+.revealed{
+    margin-top:20px;
+    color:#7dffb3;
+    font-size:1.5rem;
+    display:none;
+}
+
+.flames{
+    position:absolute;
+    font-size:40px;
+    animation:floatUp 3s linear infinite;
+    pointer-events:none;
+}
+
+@keyframes floatUp{
+    from{
+        transform:translateY(0);
+        opacity:1;
+    }
+    to{
+        transform:translateY(-400px);
+        opacity:0;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+    <div class="logo">🔥👟</div>
+
+    <h1>
+        TRAIL BLAZING EVENTS
+    </h1>
+
+    <h2 class="highlight">
+        THE WINNER IS...
+    </h2>
+
+    <br>
+
+    <div class="scratch-container">
+
+        <div id="winner">
+            Phuzz Ed
+        </div>
+
+        <canvas id="scratch"></canvas>
+
+    </div>
+
+    <p class="instructions">
+        Scratch the silver panel with your finger or mouse to reveal the winner!
+    </p>
+
+    <div class="revealed" id="message">
+        🎉 Congratulations Phuzz Ed! 🎉
+    </div>
+
+</div>
+
+<script>
+
+const canvas = document.getElementById('scratch');
+const ctx = canvas.getContext('2d');
+
+const container = document.querySelector('.scratch-container');
+
+function resizeCanvas(){
+    canvas.width = container.offsetWidth;
+    canvas.height = 220;
+
+    const grad = ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+    grad.addColorStop(0,"#cfcfcf");
+    grad.addColorStop(.5,"#9a9a9a");
+    grad.addColorStop(1,"#dcdcdc");
+
+    ctx.fillStyle = grad;
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    ctx.fillStyle = "#666";
+    ctx.font = "bold 30px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("SCRATCH HERE",canvas.width/2,120);
+}
+
+resizeCanvas();
+window.addEventListener('resize',resizeCanvas);
+
+let scratching=false;
+
+function scratch(x,y){
+    ctx.globalCompositeOperation='destination-out';
+    ctx.beginPath();
+    ctx.arc(x,y,25,0,Math.PI*2);
+    ctx.fill();
+
+    checkReveal();
+}
+
+canvas.addEventListener('mousedown',()=>scratching=true);
+canvas.addEventListener('mouseup',()=>scratching=false);
+canvas.addEventListener('mouseleave',()=>scratching=false);
+
+canvas.addEventListener('mousemove',(e)=>{
+    if(!scratching) return;
+
+    const rect=canvas.getBoundingClientRect();
+
+    scratch(
+        e.clientX-rect.left,
+        e.clientY-rect.top
+    );
+});
+
+canvas.addEventListener('touchstart',()=>scratching=true);
+
+canvas.addEventListener('touchend',()=>scratching=false);
+
+canvas.addEventListener('touchmove',(e)=>{
+    e.preventDefault();
+
+    if(!scratching) return;
+
+    const rect=canvas.getBoundingClientRect();
+
+    scratch(
+        e.touches[0].clientX-rect.left,
+        e.touches[0].clientY-rect.top
+    );
+});
+
+let celebrationShown = false;
+
+function checkReveal(){
+
+    if(celebrationShown) return;
+
+    const pixels = ctx.getImageData(
+        0,0,
+        canvas.width,
+        canvas.height
+    );
+
+    let cleared=0;
+
+    for(let i=3;i<pixels.data.length;i+=4){
+        if(pixels.data[i]===0){
+            cleared++;
+        }
+    }
+
+    const percent =
+        (cleared/(canvas.width*canvas.height))*100;
+
+    if(percent > 55){
+
+        celebrationShown = true;
+
+        document.getElementById('message').style.display='block';
+
+        for(let i=0;i<40;i++){
+
+            const flame=document.createElement('div');
+
+            flame.className='flames';
+
+            flame.innerHTML='🔥';
+
+            flame.style.left=
+                Math.random()*window.innerWidth+'px';
+
+            flame.style.bottom='-50px';
+
+            flame.style.animationDuration=
+                (2+Math.random()*3)+'s';
+
+            document.body.appendChild(flame);
+
+            setTimeout(()=>{
+                flame.remove();
+            },5000);
+        }
+    }
+}
+
+</script>
+
+</body>
+</html>
